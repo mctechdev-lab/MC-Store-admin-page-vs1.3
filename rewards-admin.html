@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Referral Rewards — MC Store Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1a56db;--blue-lt:#eff6ff;--blue-md:#dbeafe;--white:#fff;--bg:#f0f7ff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--green:#16a34a;--green-lt:#dcfce7;--red:#dc2626;--red-lt:#fef2f2;--gold:#b45309;--gold-lt:#fefce8}
+html,body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);font-size:15px}
+.page{max-width:980px;margin:0 auto;padding:.85rem .85rem 5rem}
+h1{font-size:1.15rem;font-weight:800;display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+.card{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:1.1rem;margin-bottom:1rem;box-shadow:0 2px 8px rgba(26,86,219,.05)}
+.card h2{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+.tabs{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:.8rem;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;border:1.5px solid var(--border);background:var(--white);color:var(--text);border-radius:999px;padding:.5rem .95rem;font:inherit;font-weight:700;font-size:.82rem;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tabs .cnt{display:inline-block;min-width:1.25rem;padding:0 .35rem;margin-left:.35rem;border-radius:999px;background:var(--red);color:#fff;font-size:.7rem;line-height:1.25rem;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.65rem}
+.stat{background:var(--blue-lt);border-radius:12px;padding:.75rem .85rem}
+.stat b{display:block;font-size:1.25rem;font-weight:800}
+.stat span{font-size:.72rem;color:var(--muted);font-weight:600}
+.stat.warn{background:var(--gold-lt)} .stat.bad{background:var(--red-lt)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:.65rem 1.05rem;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:.45rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:var(--white);color:var(--blue);border:1.5px solid var(--blue-md)}
+.btn.red{background:var(--red)} .btn.green{background:var(--green)}
+.btn.sm{padding:.45rem .75rem;font-size:.78rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+label{display:block;font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:.25rem}
+input,select,textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:.6rem .7rem;font:inherit;font-size:.88rem;background:#fff;color:var(--text)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
+.field{margin-bottom:.7rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.2rem .8rem}
+.hint{font-size:.72rem;color:var(--muted);margin-top:.2rem}
+.badge{display:inline-block;border-radius:999px;padding:.15rem .6rem;font-size:.72rem;font-weight:800}
+.b-on{background:var(--green-lt);color:var(--green)} .b-off{background:var(--red-lt);color:var(--red)} .b-wait{background:var(--gold-lt);color:var(--gold)} .b-grey{background:#e2e8f0;color:#334155}
+.item{border:1.5px solid var(--border);border-radius:12px;padding:.8rem;margin-bottom:.6rem;background:#fff}
+.item .top{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:flex-start}
+.item .t{font-weight:800}
+.item .m{font-size:.78rem;color:var(--muted);margin-top:.15rem;line-height:1.45}
+.empty{padding:1.4rem;text-align:center;color:var(--muted);font-size:.85rem}
+.notice{border-radius:12px;padding:.75rem .9rem;font-size:.82rem;margin-bottom:.8rem;line-height:1.45}
+.notice.warn{background:var(--gold-lt);color:#78350f;border:1.5px solid #fde68a}
+.notice.err{background:var(--red-lt);color:#7f1d1d;border:1.5px solid #fecaca}
+.notice.ok{background:var(--green-lt);color:#14532d;border:1.5px solid #bbf7d0}
+table.wheel{width:100%;min-width:470px;border-collapse:collapse;font-size:.85rem}
+table.wheel th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:.3rem .35rem}
+table.wheel td{padding:.3rem .25rem;vertical-align:middle}
+table.wheel input[type=number],table.wheel input[type=text]{padding:.45rem .5rem}
+table.wheel .pct{font-weight:800;white-space:nowrap}
+.mini{display:inline-flex;gap:.2rem}
+.mini button{border:1.5px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--muted)}
+.wheel-wrap{display:flex;gap:1.1rem;flex-wrap:wrap;align-items:flex-start}
+.wheel-wrap svg{width:200px;height:200px;flex:0 0 auto}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:1rem;z-index:50}
+.overlay.on{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:1.2rem;max-height:90vh;overflow:auto}
+.modal h3{font-size:1.02rem;margin-bottom:.5rem}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%) translateY(200px);background:#0f172a;color:#fff;border-radius:12px;padding:.7rem 1rem;font-size:.84rem;font-weight:600;z-index:60;opacity:0;visibility:hidden;transition:all .25s;max-width:92vw}
+.toast.on{transform:translateX(-50%);opacity:1;visibility:visible}
+.toast.bad{background:var(--red)}
+.hidden{display:none!important}
+.spin{width:18px;height:18px;border:2.5px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite;margin:1rem auto;display:block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1><i class="fas fa-gift" style="color:var(--blue)"></i> Referral Rewards</h1>
+
+  <!-- sign in: every action below is checked again on the server (owner accounts only) -->
+  <div class="card" id="signin">
+    <h2><i class="fas fa-lock"></i> Owner sign-in</h2>
+    <p class="hint" style="margin-bottom:.7rem">Use the store owner's MC Store account. The server checks this account on every action; being on this page is not enough.</p>
+    <div class="fgrid">
+      <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="username"></div>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="row"><button class="btn" id="btnSignin"><i class="fas fa-right-to-bracket"></i> Sign in</button><span id="siMsg" class="hint"></span></div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:.7rem">
+      <div class="row"><span id="stCampaign" class="badge b-off">Campaign OFF</span><span id="stStore" class="badge b-grey">Store open</span></div>
+      <div class="row"><span class="hint" id="who"></span><button class="btn sec sm" id="btnOut">Sign out</button></div>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="view"></div>
+  </div>
+</div>
+
+<div class="overlay" id="ov"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+'use strict';
+// Public web config of the MC Store Firebase project (the same values the customer site ships to every browser).
+const firebaseConfig = { apiKey: "AIzaSyC7trJbzcIix4HgPEHCybb6E7Ztkc39kfw", authDomain: "mc-store-b6beb.firebaseapp.com", projectId: "mc-store-b6beb", appId: "1:930964754103:web:0e79c3dcd6bcc4dafc8732" };
+const API = window.MC_STORE_API || 'https://mcstore.com.ng/api/referral';
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+// ── tiny helpers: every piece of server data goes in through textContent (never innerHTML) ──
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const fmt = n => (n == null ? '—' : Number(n).toLocaleString('en-NG'));
+const when = d => d ? new Date(d).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+let toastT;
+function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 3600); }
+
+async function api(action, payload) {
+  const u = auth.currentUser; if (!u) throw new Error('Please sign in.');
+  const tok = await u.getIdToken();
+  let r, d = null;
+  try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action, ...(payload || {}) }) }); }
+  catch { throw new Error('Could not reach the store server. Check your connection (or that this admin site is allowed by the store server).'); }
+  try { d = await r.json(); } catch {}
+  if (r.status === 403) { const e = new Error('This account is not an owner account.'); e.status = 403; throw e; }
+  if (r.status === 401) { const e = new Error('Your session ended. Please sign in again.'); e.status = 401; throw e; }
+  if (!r.ok || !d || d.ok === false) { const e = new Error((d && d.error) || ('Request failed (' + r.status + ').')); e.status = r.status; e.data = d; throw e; }
+  return d;
+}
+
+// ── modal ──
+function ask({ title, body, confirm = 'Confirm', danger = false, input, needText }) {
+  return new Promise(resolve => {
+    const m = $('modal'); m.replaceChildren();
+    const ta = input ? h('textarea', { rows: 2, placeholder: input, 'aria-label': input }) : null;
+    const typed = needText ? h('input', { type: 'text', placeholder: 'Type ' + needText + ' to continue', 'aria-label': 'Confirmation text', autocomplete: 'off' }) : null;
+    const ok = h('button', { class: 'btn ' + (danger ? 'red' : ''), text: confirm, disabled: !!needText });
+    const done = v => { $('ov').classList.remove('on'); resolve(v); };
+    if (typed) typed.addEventListener('input', () => ok.disabled = typed.value.trim() !== needText);
+    ok.addEventListener('click', () => done({ ok: true, note: ta ? ta.value.trim() : '' }));
+    m.append(h('h3', { text: title }), ...[].concat(body || []).map(t => typeof t === 'string' ? h('p', { class: 'hint', style: 'font-size:.84rem;margin-bottom:.5rem', text: t }) : t),
+      ta && h('div', { class: 'field' }, ta), typed && h('div', { class: 'field' }, typed),
+      h('div', { class: 'row', style: 'margin-top:.6rem' }, ok, h('button', { class: 'btn sec', text: 'Cancel', onclick: () => done(null) })));
+    $('ov').classList.add('on'); (typed || ta || ok).focus();
+  });
+}
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) $('ov').classList.remove('on'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('ov').classList.remove('on'); });
+
+// ── state ──
+const S = { tab: 'overview', report: null, data: null, redemptions: null, redFilter: 'pending', audit: [], auditFilter: '', auditEnd: false };
+const TABS = [['overview', 'Overview'], ['wheel', 'Wheel'], ['products', 'Products'], ['redemptions', 'Redemptions'], ['reviews', 'Referral reviews'], ['audit', 'Audit log']];
+
+async function guard(fn, btn) {
+  if (btn) btn.disabled = true;
+  try { return await fn(); } catch (e) { toast(e.message || 'Something went wrong.', true); if (e.status === 401 || e.status === 403) showSignin(e.message); return null; }
+  finally { if (btn) btn.disabled = false; }
+}
+
+async function loadCore() {
+  const [rep, get] = await Promise.all([api('rewardsAdminReport'), api('rewardsAdminGet')]);
+  S.report = rep.report; S.data = get;
+  const on = !!(get.settings && get.settings.enabled), open = !(get.settings && get.settings.redemptions_open === false);
+  const c = $('stCampaign'); c.textContent = on ? 'Campaign ON' : 'Campaign OFF'; c.className = 'badge ' + (on ? 'b-on' : 'b-off');
+  const s = $('stStore'); s.textContent = open ? 'Store open' : 'Store closed'; s.className = 'badge ' + (open ? 'b-grey' : 'b-wait');
+  renderTabs();
+}
+function renderTabs() {
+  const nRev = S.data ? (S.data.under_review || []).length : 0;
+  $('tabs').replaceChildren(...TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(S.tab === k), onclick: () => { S.tab = k; renderTabs(); render(); } }, l, k === 'reviews' && nRev ? h('span', { class: 'cnt', text: nRev }) : null)));
+}
+async function render() {
+  const v = $('view'); v.replaceChildren(h('div', { class: 'spin' }));
+  try {
+    if (!S.data) await loadCore();
+    if (S.tab === 'overview') v.replaceChildren(...viewOverview());
+    else if (S.tab === 'wheel') v.replaceChildren(...viewWheel());
+    else if (S.tab === 'products') v.replaceChildren(...viewProducts());
+    else if (S.tab === 'redemptions') { await loadRedemptions(); v.replaceChildren(...viewRedemptions()); }
+    else if (S.tab === 'reviews') v.replaceChildren(...viewReviews());
+    else if (S.tab === 'audit') { if (!S.audit.length) await loadAudit(true); v.replaceChildren(...viewAudit()); }
+  } catch (e) { v.replaceChildren(h('div', { class: 'notice err', text: e.message || 'Could not load.' })); if (e.status === 401 || e.status === 403) showSignin(e.message); }
+}
+async function refresh() { S.data = null; S.redemptions = null; await loadCore(); await render(); }
+
+// ──────────────────────── Overview + campaign controls ────────────────────────
+const wheelStats = segs => {
+  const act = segs.filter(s => s.active !== false && Number(s.weight) > 0), tot = act.reduce((a, s) => a + Number(s.weight), 0);
+  const ev = tot ? act.reduce((a, s) => a + Number(s.points) * Number(s.weight), 0) / tot : 0;
+  return { tot, ev, act };
+};
+function viewOverview() {
+  const r = S.report || {}, st = (S.data && S.data.settings) || {}, segs = S.data.segments || [];
+  const { ev } = wheelStats(segs), on = !!st.enabled;
+  const used = r.points_budget ? Math.round(100 * Number(r.points_credited) / Number(r.points_budget)) : null;
+  const out = [];
+  if (!on) out.push(h('div', { class: 'notice warn', text: 'The campaign is OFF. Customers see "Launching soon". Nothing here is live until you enable it.' }));
+  out.push(h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-gauge' }), 'Campaign at a glance'),
+    h('div', { class: 'grid' },
+      stat(fmt(r.spin_credits), 'Spins earned'), stat(fmt(r.spins_used), 'Spins used'),
+      stat(fmt(r.points_credited), 'Points won' + (used != null ? ' (' + used + '% of budget)' : '')), stat(fmt(r.points_redeemed), 'Points redeemed'),
+      stat(fmt(r.points_outstanding), 'Points owed to customers'), stat(fmt(r.redemptions_pending), 'Redemptions to handle', r.redemptions_pending > 0 ? 'warn' : ''),
+      stat(fmt(r.under_review), 'Referrals held for review', r.under_review > 0 ? 'warn' : ''), stat(fmt(r.review_overdue), 'Reviews past the window', r.review_overdue > 0 ? 'bad' : ''),
+      stat(fmt(r.verified), 'Verified referrals'), stat(fmt(r.rejected), 'Rejected referrals'),
+      stat(segs.length ? ev.toFixed(1) : '—', 'Average points per spin'))));
+
+  const ctl = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-toggle-on' }), 'Campaign controls'));
+  const bOn = h('button', { class: 'btn ' + (on ? 'red' : 'green'), onclick: ev2 => guard(() => toggleCampaign(!on), ev2.currentTarget) }, h('i', { class: 'fas ' + (on ? 'fa-pause' : 'fa-play') }), on ? 'Turn campaign OFF' : 'Turn campaign ON…');
+  const open = st.redemptions_open !== false;
+  const bSt = h('button', { class: 'btn sec', onclick: ev2 => guard(async () => { const q = await ask({ title: open ? 'Close the rewards store?' : 'Reopen the rewards store?', body: open ? 'Customers can still spin and keep their points, but cannot redeem until you reopen it.' : 'Customers will be able to redeem points again.', confirm: open ? 'Close store' : 'Reopen store', danger: open }); if (!q) return; await api('rewardsAdminSetSettings', { settings: { redemptions_open: !open } }); toast('Saved.'); await refresh(); }, ev2.currentTarget) }, h('i', { class: 'fas fa-store' }), open ? 'Close rewards store' : 'Reopen rewards store');
+  ctl.append(h('div', { class: 'row' }, bOn, bSt), h('p', { class: 'hint', style: 'margin-top:.5rem', text: 'Turning the campaign on is refused until the wheel has at least 2 active slices. Turning it off stops spins and redemptions straight away; nothing is deleted.' }));
+  out.push(ctl);
+
+  // settings form
+  const F = {};
+  const num = (k, label, hint, min = 0) => { F[k] = h('input', { type: 'number', min, step: k === 'naira_per_point' ? 'any' : 1, inputmode: 'numeric', value: st[k] == null ? '' : st[k] }); return h('div', { class: 'field' }, h('label', { text: label }), F[k], h('div', { class: 'hint', text: hint })); };
+  F.conditions = h('textarea', { rows: 3, maxlength: 1000, value: st.conditions || '' });
+  const form = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-sliders' }), 'Rules and budgets'),
+    h('div', { class: 'fgrid' },
+      num('spin_cooldown_hours', 'Hours between spins', 'Default 72.'),
+      num('max_accounts_per_device', 'Accounts per device before review', 'More accounts than this are held for review, never auto-rejected.', 1),
+      num('review_hours', 'Review window (hours)', 'A held referral stays held until you decide, even after this time.'),
+      num('points_budget', 'Wheel points budget (total)', 'Most points the wheel may ever give out. Empty = no cap.'),
+      num('redemption_points_cap', 'Redemption cap (total points)', 'Most points that may ever be redeemed. Empty = no cap.'),
+      num('max_redemptions_per_user', 'Redemptions per customer', 'Across all products. Empty = no limit.', 1),
+      num('naira_per_point', 'Value of 1 coin (₦)', 'Example: 2.4 means ₦1,200 = 500 coins. Used to suggest coin prices.', 0.01)),
+    h('div', { class: 'field' }, h('label', { text: 'Conditions shown to customers' }), F.conditions),
+    h('button', { class: 'btn', onclick: ev2 => guard(async () => {
+      const settings = { conditions: F.conditions.value };
+      for (const k of ['spin_cooldown_hours', 'max_accounts_per_device', 'review_hours']) settings[k] = Number(F[k].value);
+      for (const k of ['points_budget', 'redemption_points_cap', 'max_redemptions_per_user']) settings[k] = F[k].value === '' ? null : Number(F[k].value);
+      if (F.naira_per_point.value !== '') settings.naira_per_point = Number(F.naira_per_point.value);
+      await api('rewardsAdminSetSettings', { settings }); toast('Settings saved.'); await refresh();
+    }, ev2.currentTarget) }, h('i', { class: 'fas fa-floppy-disk' }), 'Save rules'));
+  out.push(form);
+  return out;
+}
+const stat = (v, l, cls) => h('div', { class: 'stat ' + (cls || '') }, h('b', { text: v }), h('span', { text: l }));
+
+async function toggleCampaign(turnOn) {
+  const st = S.data.settings || {}, segs = S.data.segments || [], { ev, act } = wheelStats(segs);
+  if (!turnOn) {
+    const q = await ask({ title: 'Turn the campaign OFF?', body: 'Spins and redemptions stop immediately. Points and history are kept.', confirm: 'Turn off', danger: true }); if (!q) return;
+    await api('rewardsAdminSetSettings', { settings: { enabled: false } }); toast('Campaign is OFF.'); return refresh();
+  }
+  const lines = [
+    'Slices: ' + act.length + ' active of ' + segs.length + '. Average ' + ev.toFixed(1) + ' points per spin.',
+    st.points_budget == null ? 'No wheel points budget is set (no cap).' : 'Wheel points budget: ' + fmt(st.points_budget) + '.',
+    st.redemption_points_cap == null ? 'No redemption cap is set.' : 'Redemption cap: ' + fmt(st.redemption_points_cap) + ' points.',
+    (S.data.products || []).filter(p => p.active).length + ' active reward product(s).'];
+  const q = await ask({ title: 'Turn the campaign ON for customers?', body: ['This makes the Referral page live for every customer: real spins, real points, real redemptions.', h('ul', { style: 'margin:.2rem 0 .6rem 1.1rem;font-size:.82rem;line-height:1.6' }, lines.map(t => h('li', { text: t })))], confirm: 'Turn campaign ON', needText: 'ENABLE' });
+  if (!q) return;
+  await api('rewardsAdminSetSettings', { settings: { enabled: true }, confirmEnable: true }); toast('Campaign is ON.'); return refresh();
+}
+
+// ──────────────────────── Wheel ────────────────────────
+const PROVISIONAL = [[5, 15], [15, 20], [10, 25], [100, 4], [5, 15], [25, 12], [50, 8], [200, 1]];
+let draft = null;
+const COLORS = ['#1a56db', '#6366f1', '#0ea5e9', '#16a34a', '#f59e0b', '#ec4899', '#14b8a6', '#8b5cf6', '#ef4444', '#64748b', '#84cc16', '#d946ef', '#f97316', '#06b6d4', '#a855f7', '#22c55e'];
+function viewWheel() {
+  if (!draft) draft = (S.data.segments || []).map(s => ({ label: s.label, points: s.points, weight: s.weight, active: s.active }));
+  const on = !!(S.data.settings && S.data.settings.enabled);
+  const out = [];
+  if (on) out.push(h('div', { class: 'notice warn', text: 'The campaign is ON. Saving changes the odds immediately for every customer.' }));
+  const card = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-bullseye' }), 'Wheel slices and odds'));
+  const info = h('div', { class: 'hint', style: 'margin:.4rem 0 .6rem' });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '-100 -100 200 200'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Wheel preview');
+  const tbody = h('tbody');
+  function draw() {
+    const { tot, ev } = wheelStats(draft);
+    info.textContent = draft.length + ' slices (shown to customers as equal slices). Odds total ' + tot + ' (shown as percentages of the active total). Average ' + ev.toFixed(1) + ' points per spin.';
+    svg.replaceChildren();
+    const n = draft.length || 1;
+    draft.forEach((s, i) => {
+      const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, big = (a1 - a0) > Math.PI ? 1 : 0;
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      path.setAttribute('d', n === 1 ? 'M0 -95 A95 95 0 1 1 -0.01 -95 Z' : `M0 0 L${95 * Math.cos(a0)} ${95 * Math.sin(a0)} A95 95 0 ${big} 1 ${95 * Math.cos(a1)} ${95 * Math.sin(a1)} Z`);
+      path.setAttribute('fill', s.active === false ? '#cbd5e1' : COLORS[i % COLORS.length]); path.setAttribute('stroke', '#fff'); path.setAttribute('stroke-width', '2'); svg.append(path);
+      const am = (a0 + a1) / 2, t = document.createElementNS(svg.namespaceURI, 'text');
+      t.setAttribute('x', 62 * Math.cos(am)); t.setAttribute('y', 62 * Math.sin(am) + 4); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '11'); t.setAttribute('font-weight', '800'); t.setAttribute('fill', '#fff'); t.textContent = s.label; svg.append(t);
+    });
+    tbody.replaceChildren(...draft.map((s, i) => {
+      const pct = (s.active !== false && Number(s.weight) > 0 && tot) ? (100 * Number(s.weight) / tot).toFixed(1) + '%' : '0%';
+      const lab = h('input', { type: 'text', maxlength: 24, value: s.label, 'aria-label': 'Slice ' + (i + 1) + ' label' });
+      const pts = h('input', { type: 'number', min: 0, step: 1, value: s.points, 'aria-label': 'Slice ' + (i + 1) + ' points' });
+      const wt = h('input', { type: 'number', min: 0, step: 1, value: s.weight, 'aria-label': 'Slice ' + (i + 1) + ' odds weight' });
+      const act = h('input', { type: 'checkbox', checked: s.active !== false, style: 'width:auto', 'aria-label': 'Slice ' + (i + 1) + ' active' });
+      lab.addEventListener('input', () => { s.label = lab.value; draw2(); }); pts.addEventListener('input', () => { s.points = pts.value; draw2(); });
+      wt.addEventListener('input', () => { s.weight = wt.value; draw2(); }); act.addEventListener('change', () => { s.active = act.checked; draw2(); });
+      const mv = d => () => { const j = i + d; if (j < 0 || j >= draft.length) return; [draft[i], draft[j]] = [draft[j], draft[i]]; draw(); };
+      return h('tr', {}, h('td', {}, lab), h('td', { style: 'width:90px' }, pts), h('td', { style: 'width:90px' }, wt), h('td', { class: 'pct', text: pct }), h('td', {}, act),
+        h('td', {}, h('span', { class: 'mini' }, h('button', { 'aria-label': 'Move up', onclick: mv(-1) }, '↑'), h('button', { 'aria-label': 'Move down', onclick: mv(1) }, '↓'), h('button', { 'aria-label': 'Remove slice', onclick: () => { draft.splice(i, 1); draw(); } }, '✕'))));
+    }));
+  }
+  // typing re-draws only the preview and percentages, keeping focus in the inputs
+  function draw2() { const f = document.activeElement; const pos = f && f.selectionStart; const idx = [...tbody.querySelectorAll('input')].indexOf(f); draw(); if (idx >= 0) { const nf = tbody.querySelectorAll('input')[idx]; if (nf) { nf.focus(); try { nf.setSelectionRange(pos, pos); } catch {} } } }
+  card.append(h('div', { class: 'wheel-wrap' }, svg, h('div', { style: 'flex:1;min-width:280px' }, info,
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'wheel' }, h('thead', {}, h('tr', {}, h('th', { text: 'Label' }), h('th', { text: 'Points' }), h('th', { text: 'Odds weight' }), h('th', { text: 'Chance' }), h('th', { text: 'On' }), h('th', {}))), tbody)))));
+  card.append(h('div', { class: 'row', style: 'margin-top:.8rem' },
+    h('button', { class: 'btn sec sm', onclick: () => { if (draft.length >= 16) return toast('At most 16 slices.', true); draft.push({ label: '5', points: 5, weight: 1, active: true }); draw(); } }, h('i', { class: 'fas fa-plus' }), 'Add slice'),
+    h('button', { class: 'btn sec sm', onclick: async () => { const q = await ask({ title: 'Load the provisional odds?', body: '8 slices (5 twice at 15% each, 10, 15, 25, 50, 100, 200 points; 20 points per spin on average). This only fills the form. Nothing is saved until you press Save wheel.', confirm: 'Fill the form' }); if (!q) return; draft = PROVISIONAL.map(([p, w]) => ({ label: String(p), points: p, weight: w, active: true })); draw(); } }, h('i', { class: 'fas fa-wand-magic-sparkles' }), 'Fill provisional odds (draft)'),
+    h('button', { class: 'btn sec sm', onclick: () => { draft = null; render(); } }, 'Discard changes'),
+    h('button', { class: 'btn', onclick: ev2 => guard(async () => {
+      const segments = draft.map(s => ({ label: String(s.label).trim(), points: Number(s.points), weight: Number(s.weight), active: s.active !== false }));
+      const { act, tot } = wheelStats(segments);
+      if (segments.length < 2) throw new Error('A wheel needs at least 2 slices.');
+      if (!act.length) throw new Error('At least one active slice needs odds above 0.');
+      for (const s of segments) if (!s.label || !Number.isInteger(s.points) || s.points < 0 || !Number.isInteger(s.weight) || s.weight < 0) throw new Error('Every slice needs a label, whole-number points and whole-number odds.');
+      const q = await ask({ title: 'Save the wheel?', body: (on ? 'The campaign is ON: this changes the odds for every customer immediately. ' : '') + segments.length + ' slices, average ' + wheelStats(segments).ev.toFixed(1) + ' points per spin.', confirm: 'Save wheel' }); if (!q) return;
+      await api('rewardsAdminSaveSegments', { segments }); draft = null; toast('Wheel saved.'); await refresh();
+    }, ev2.currentTarget) }, h('i', { class: 'fas fa-floppy-disk' }), 'Save wheel')));
+  out.push(card);
+  out.push(h('div', { class: 'notice ok', text: 'Odds are decided on the server. Customers only see the slice labels, never the odds. Slices with 0 odds can never win.' }));
+  draw(); return out;
+}
+
+// ──────────────────────── Products ────────────────────────
+let editingProduct = null;
+function viewProducts() {
+  const list = S.data.products || [], out = [];
+  const f = editingProduct || { active: false }, F = {};
+  const inp = (k, label, type, extra) => { F[k] = h('input', Object.assign({ type, value: f[k] == null ? '' : f[k] }, extra || {})); return h('div', { class: 'field' }, h('label', { text: label }), F[k]); };
+  F.description = h('textarea', { rows: 2, maxlength: 1000, value: f.description || '' }); F.conditions = h('textarea', { rows: 2, maxlength: 1000, value: f.conditions || '' });
+  F.active = h('input', { type: 'checkbox', checked: !!f.active, style: 'width:auto' });
+  const rate = Number((S.data.settings || {}).naira_per_point) || 2.4, sum = h('div', { class: 'notice ok', 'aria-live': 'polite' });
+  let manual = !!f.id;   // an existing product keeps its coin price until you ask to recalculate
+  out.push(h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-box-open' }), f.id ? 'Edit reward product' : 'New reward product'),
+    h('div', { class: 'fgrid' }, inp('name', 'Name', 'text', { maxlength: 120 }), inp('image_url', 'Image link (https://…)', 'url', { maxlength: 500 }),
+      inp('retail_price', 'Shop price (₦, for your reference)', 'number', { min: 0, step: 1 }), inp('points_price', 'Coin price', 'number', { min: 1, step: 1 }),
+      inp('stock', 'Stock', 'number', { min: 0, step: 1 }), inp('max_per_user', 'Limit per customer (empty = none)', 'number', { min: 1, step: 1 })),
+    h('div', { class: 'field' }, h('label', { text: 'Description' }), F.description), h('div', { class: 'field' }, h('label', { text: 'Conditions for this product (optional)' }), F.conditions),
+    h('div', { class: 'field' }, h('label', { style: 'display:flex;gap:.5rem;align-items:center;color:var(--text)' }, F.active, 'Visible to customers (active)')),
+    h('p', { class: 'hint', text: 'Delivery is paid separately by the customer. The coin price fills in from the shop price at ₦' + rate + ' per coin; you can type your own instead.' }),
+    sum,
+    h('div', { class: 'row', style: 'margin-top:.6rem' },
+      h('button', { class: 'btn', onclick: ev2 => guard(async () => {
+        const product = { id: f.id, name: F.name.value.trim(), image_url: F.image_url.value.trim() || null, description: F.description.value.trim() || null, conditions: F.conditions.value.trim() || null,
+          retail_price: Number(F.retail_price.value || 0), points_price: Number(F.points_price.value), stock: Number(F.stock.value), max_per_user: F.max_per_user.value === '' ? null : Number(F.max_per_user.value), active: F.active.checked };
+        if (!product.name) throw new Error('Give the product a name.'); if (!Number.isInteger(product.points_price) || product.points_price < 1) throw new Error('Points price must be a whole number above 0.');
+        if (!Number.isInteger(product.stock) || product.stock < 0) throw new Error('Stock must be a whole number, 0 or more.');
+        if (product.image_url && !/^https:\/\//i.test(product.image_url)) throw new Error('The image link must start with https://');
+        await api('rewardsAdminSaveProduct', { product }); editingProduct = null; toast('Product saved.'); await refresh();
+      }, ev2.currentTarget) }, h('i', { class: 'fas fa-floppy-disk' }), 'Save product'),
+      editingProduct && h('button', { class: 'btn sec', onclick: () => { editingProduct = null; render(); } }, 'Cancel edit'))));
+  const upd = () => {
+    const rp = Number(F.retail_price.value || 0), pp = Number(F.points_price.value), st = Number(F.stock.value || 0);
+    sum.textContent = (pp > 0 ? 'Coin price: ' + fmt(pp) + ' coins' + (rp > 0 ? ' (₦' + fmt(rp) + ' ÷ ' + rate + ')' : '') : 'Enter the shop price to see the coin price.') +
+      (st > 0 && rp > 0 ? ' · Stock value: ' + st + ' × ₦' + fmt(rp) + ' = ₦' + fmt(rp * st) : '') + (st > 0 && pp > 0 ? ' · ' + fmt(pp * st) + ' coins in total' : '');
+  };
+  F.retail_price.addEventListener('input', () => { if (!manual) { const rp = Number(F.retail_price.value); F.points_price.value = rp > 0 ? Math.max(1, Math.round(rp / rate)) : ''; } upd(); });
+  F.points_price.addEventListener('input', () => { manual = true; upd(); });
+  F.stock.addEventListener('input', upd);
+  upd();
+  const c = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-list' }), 'Reward products (' + list.length + ')'));
+  if (!list.length) c.append(h('div', { class: 'empty', text: 'No reward products yet. Add the products and coin prices you have chosen.' }));
+  for (const p of list) c.append(h('div', { class: 'item' }, h('div', { class: 'top' },
+    h('div', {}, h('div', { class: 't', text: p.name }), h('div', { class: 'm', text: fmt(p.points_price) + ' coins · shop price ₦' + fmt(p.retail_price) + ' · stock ' + p.stock + ' (₦' + fmt(Number(p.retail_price) * p.stock) + ' · ' + fmt(p.points_price * p.stock) + ' coins in total)' + (p.max_per_user ? ' · limit ' + p.max_per_user + ' per customer' : '') })),
+    h('div', { class: 'row' }, h('span', { class: 'badge ' + (p.active ? 'b-on' : 'b-grey'), text: p.active ? 'Visible' : 'Hidden' }),
+      h('button', { class: 'btn sec sm', onclick: () => { editingProduct = { ...p }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Edit'),
+      h('button', { class: 'btn sec sm', onclick: ev2 => guard(async () => { const q = await ask({ title: p.active ? 'Hide "' + p.name + '"?' : 'Show "' + p.name + '" to customers?', confirm: p.active ? 'Hide' : 'Show' }); if (!q) return; await api('rewardsAdminSaveProduct', { product: { ...p, active: !p.active } }); toast('Saved.'); await refresh(); }, ev2.currentTarget) }, p.active ? 'Hide' : 'Show')))));
+  out.push(c); return out;
+}
+
+// ──────────────────────── Redemptions ────────────────────────
+async function loadRedemptions() { S.redemptions = (await api('rewardsAdminRedemptions', { status: S.redFilter || undefined })).redemptions; }
+const stBadge = s => ({ pending: 'b-wait', processing: 'b-wait', fulfilled: 'b-on', cancelled: 'b-off' })[s] || 'b-grey';
+function viewRedemptions() {
+  const out = [h('div', { class: 'row', style: 'margin-bottom:.7rem' }, ...['pending', 'processing', 'fulfilled', 'cancelled', ''].map(s => h('button', { class: 'btn ' + (S.redFilter === s ? '' : 'sec') + ' sm', onclick: () => { S.redFilter = s; render(); } }, s ? s[0].toUpperCase() + s.slice(1) : 'All')))];
+  const list = S.redemptions || [];
+  if (!list.length) return out.concat(h('div', { class: 'card empty', text: 'No redemptions here.' }));
+  for (const r of list) {
+    const c = r.customer || {};
+    const step = (status, label, cls, danger) => h('button', { class: 'btn sm ' + cls, onclick: ev2 => guard(async () => {
+      const q = await ask({ title: label + '?', body: status === 'cancelled' ? 'The ' + fmt(r.points) + ' points go back to the customer once and the item returns to stock. This cannot be undone.' : 'Mark "' + r.product_name + '" for ' + (c.name || 'this customer') + ' as ' + status + '.', confirm: label, danger, input: 'Note (optional)' }); if (!q) return;
+      await api('rewardsAdminSetRedemption', { redemptionId: r.id, status, note: q.note || undefined }); toast('Updated.'); await render();
+    }, ev2.currentTarget) }, label);
+    out.push(h('div', { class: 'item' }, h('div', { class: 'top' },
+      h('div', {}, h('div', { class: 't', text: r.product_name + ' · ' + fmt(r.points) + ' pts' }),
+        h('div', { class: 'm', text: (c.name || 'Unknown customer') + (c.phone ? ' · ' + c.phone : '') + (c.email ? ' · ' + c.email : '') }), h('div', { class: 'm', text: 'Requested ' + when(r.created_at) + (r.note ? ' · Note: ' + r.note : '') })),
+      h('div', { style: 'text-align:right' }, h('span', { class: 'badge ' + stBadge(r.status), text: r.status }))),
+      (r.status === 'pending' || r.status === 'processing') && h('div', { class: 'row', style: 'margin-top:.6rem' },
+        r.status === 'pending' && step('processing', 'Start processing', 'sec'), step('fulfilled', 'Mark fulfilled', 'green'), step('cancelled', 'Cancel and refund', 'red', true))));
+  }
+  return out;
+}
+
+// ──────────────────────── Referral reviews ────────────────────────
+const REASONS = { device_limit: 'Several accounts on one device', shared_ip: 'Same network as the inviter or their other invitees', shared_phone: 'Same phone number as the inviter or their other invitees' };
+function viewReviews() {
+  const list = S.data.under_review || [];
+  const out = [h('div', { class: 'notice warn', text: 'Held referrals earn no spin until you approve them. They are never approved or rejected automatically, even after the review window.' })];
+  if (!list.length) return out.concat(h('div', { class: 'card empty', text: 'Nothing is waiting for review.' }));
+  for (const x of list) {
+    const a = x.referrer || {}, b = x.referred || {}, late = x.review_until && new Date(x.review_until) < new Date();
+    const dec = (approve) => h('button', { class: 'btn sm ' + (approve ? 'green' : 'red'), onclick: ev2 => guard(async () => {
+      const q = await ask({ title: approve ? 'Approve this referral?' : 'Reject this referral?', body: approve ? (a.name || 'The inviter') + ' receives one spin. This cannot be undone.' : 'No spin is given. A rejection is final.', confirm: approve ? 'Approve' : 'Reject', danger: !approve, input: 'Reason / note (optional)' }); if (!q) return;
+      await api('rewardsAdminReview', { referralId: x.referral_id, approve, reason: q.note || undefined }); toast(approve ? 'Approved.' : 'Rejected.'); await refresh();
+    }, ev2.currentTarget) }, approve ? 'Approve' : 'Reject');
+    out.push(h('div', { class: 'item' }, h('div', { class: 'top' },
+      h('div', {}, h('div', { class: 't', text: (a.name || 'Inviter') + ' invited ' + (b.name || 'a friend') }),
+        h('div', { class: 'm', text: 'Inviter: ' + [a.phone, a.email].filter(Boolean).join(' · ') }), h('div', { class: 'm', text: 'Friend: ' + [b.phone, b.email].filter(Boolean).join(' · ') }),
+        h('div', { class: 'm', text: 'Why held: ' + ((x.reasons || []).map(r => REASONS[r] || r).join('; ') || '—') }), h('div', { class: 'm', text: 'Since ' + when(x.created_at) })),
+      h('span', { class: 'badge ' + (late ? 'b-off' : 'b-wait'), text: late ? 'Past review window' : 'In review window' })),
+      h('div', { class: 'row', style: 'margin-top:.6rem' }, dec(true), dec(false))));
+  }
+  return out;
+}
+
+// ──────────────────────── Audit log ────────────────────────
+async function loadAudit(reset) {
+  if (reset) { S.audit = []; S.auditEnd = false; }
+  const r = await api('rewardsAdminAudit', { limit: 50, offset: S.audit.length, event: S.auditFilter || undefined });
+  S.audit = S.audit.concat(r.entries); if (r.entries.length < 50) S.auditEnd = true;
+}
+function viewAudit() {
+  const EV = ['', 'settings_changed', 'segments_changed', 'product_created', 'product_updated', 'review_approved', 'review_rejected', 'redemption_processing', 'redemption_fulfilled', 'redemption_cancelled', 'redeem', 'spin', 'under_review'];
+  const sel = h('select', { 'aria-label': 'Filter by event', onchange: () => { S.auditFilter = sel.value; S.audit = []; render(); } }, EV.map(e => h('option', { value: e, text: e || 'All events', selected: e === S.auditFilter })));
+  const c = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-shield-halved' }), 'Audit log (every rewards action, newest first)'), h('div', { class: 'field', style: 'max-width:280px' }, sel));
+  if (!S.audit.length) c.append(h('div', { class: 'empty', text: 'No entries.' }));
+  for (const e of S.audit) c.append(h('div', { class: 'item' }, h('div', { class: 'top' }, h('div', { class: 't', text: e.event }), h('span', { class: 'hint', text: when(e.at) })),
+    h('div', { class: 'm', text: 'By: ' + e.actor + (e.uid ? ' · customer ' + e.uid : '') }), h('div', { class: 'm', style: 'word-break:break-word', text: JSON.stringify(e.detail || {}).slice(0, 400) })));
+  if (!S.auditEnd && S.audit.length) c.append(h('button', { class: 'btn sec', onclick: async ev2 => { await guard(() => loadAudit(false), ev2.currentTarget); $('view').replaceChildren(...viewAudit()); } }, 'Load more'));
+  return [c];
+}
+
+// ──────────────────────── sign in / out ────────────────────────
+function showSignin(msg) { $('app').classList.add('hidden'); $('signin').classList.remove('hidden'); if (msg) $('siMsg').textContent = msg; S.data = null; }
+$('btnSignin').addEventListener('click', async () => {
+  const b = $('btnSignin'); b.disabled = true; $('siMsg').textContent = '';
+  try { await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION); await auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value); $('pw').value = ''; }
+  catch (e) { $('siMsg').textContent = 'Could not sign in. Check the email and password.'; }
+  finally { b.disabled = false; }
+});
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSignin').click(); });
+$('btnOut').addEventListener('click', () => { auth.signOut(); draft = null; editingProduct = null; });
+auth.onAuthStateChanged(async u => {
+  if (!u) return showSignin();
+  $('signin').classList.add('hidden'); $('app').classList.remove('hidden'); $('who').textContent = u.email || '';
+  S.data = null; await render();
+});
+</script>
+</body>
+</html>
