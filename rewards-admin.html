@@ -221,7 +221,7 @@ function viewOverview() {
 
   // settings form
   const F = {};
-  const num = (k, label, hint, min = 0) => { F[k] = h('input', { type: 'number', min, step: 1, inputmode: 'numeric', value: st[k] == null ? '' : st[k] }); return h('div', { class: 'field' }, h('label', { text: label }), F[k], h('div', { class: 'hint', text: hint })); };
+  const num = (k, label, hint, min = 0) => { F[k] = h('input', { type: 'number', min, step: k === 'naira_per_point' ? 'any' : 1, inputmode: 'numeric', value: st[k] == null ? '' : st[k] }); return h('div', { class: 'field' }, h('label', { text: label }), F[k], h('div', { class: 'hint', text: hint })); };
   F.conditions = h('textarea', { rows: 3, maxlength: 1000, value: st.conditions || '' });
   const form = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-sliders' }), 'Rules and budgets'),
     h('div', { class: 'fgrid' },
@@ -230,12 +230,14 @@ function viewOverview() {
       num('review_hours', 'Review window (hours)', 'A held referral stays held until you decide, even after this time.'),
       num('points_budget', 'Wheel points budget (total)', 'Most points the wheel may ever give out. Empty = no cap.'),
       num('redemption_points_cap', 'Redemption cap (total points)', 'Most points that may ever be redeemed. Empty = no cap.'),
-      num('max_redemptions_per_user', 'Redemptions per customer', 'Across all products. Empty = no limit.', 1)),
+      num('max_redemptions_per_user', 'Redemptions per customer', 'Across all products. Empty = no limit.', 1),
+      num('naira_per_point', 'Value of 1 coin (₦)', 'Example: 2.4 means ₦1,200 = 500 coins. Used to suggest coin prices.', 0.01)),
     h('div', { class: 'field' }, h('label', { text: 'Conditions shown to customers' }), F.conditions),
     h('button', { class: 'btn', onclick: ev2 => guard(async () => {
       const settings = { conditions: F.conditions.value };
       for (const k of ['spin_cooldown_hours', 'max_accounts_per_device', 'review_hours']) settings[k] = Number(F[k].value);
       for (const k of ['points_budget', 'redemption_points_cap', 'max_redemptions_per_user']) settings[k] = F[k].value === '' ? null : Number(F[k].value);
+      if (F.naira_per_point.value !== '') settings.naira_per_point = Number(F.naira_per_point.value);
       await api('rewardsAdminSetSettings', { settings }); toast('Settings saved.'); await refresh();
     }, ev2.currentTarget) }, h('i', { class: 'fas fa-floppy-disk' }), 'Save rules'));
   out.push(form);
@@ -328,13 +330,16 @@ function viewProducts() {
   const inp = (k, label, type, extra) => { F[k] = h('input', Object.assign({ type, value: f[k] == null ? '' : f[k] }, extra || {})); return h('div', { class: 'field' }, h('label', { text: label }), F[k]); };
   F.description = h('textarea', { rows: 2, maxlength: 1000, value: f.description || '' }); F.conditions = h('textarea', { rows: 2, maxlength: 1000, value: f.conditions || '' });
   F.active = h('input', { type: 'checkbox', checked: !!f.active, style: 'width:auto' });
+  const rate = Number((S.data.settings || {}).naira_per_point) || 2.4, sum = h('div', { class: 'notice ok', 'aria-live': 'polite' });
+  let manual = !!f.id;   // an existing product keeps its coin price until you ask to recalculate
   out.push(h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-box-open' }), f.id ? 'Edit reward product' : 'New reward product'),
     h('div', { class: 'fgrid' }, inp('name', 'Name', 'text', { maxlength: 120 }), inp('image_url', 'Image link (https://…)', 'url', { maxlength: 500 }),
-      inp('retail_price', 'Shop price (₦, for your reference)', 'number', { min: 0, step: 1 }), inp('points_price', 'Points price', 'number', { min: 1, step: 1 }),
+      inp('retail_price', 'Shop price (₦, for your reference)', 'number', { min: 0, step: 1 }), inp('points_price', 'Coin price', 'number', { min: 1, step: 1 }),
       inp('stock', 'Stock', 'number', { min: 0, step: 1 }), inp('max_per_user', 'Limit per customer (empty = none)', 'number', { min: 1, step: 1 })),
     h('div', { class: 'field' }, h('label', { text: 'Description' }), F.description), h('div', { class: 'field' }, h('label', { text: 'Conditions for this product (optional)' }), F.conditions),
     h('div', { class: 'field' }, h('label', { style: 'display:flex;gap:.5rem;align-items:center;color:var(--text)' }, F.active, 'Visible to customers (active)')),
-    h('p', { class: 'hint', text: 'Delivery is paid separately by the customer. Points price and stock are yours to set; nothing is pre-filled.' }),
+    h('p', { class: 'hint', text: 'Delivery is paid separately by the customer. The coin price fills in from the shop price at ₦' + rate + ' per coin; you can type your own instead.' }),
+    sum,
     h('div', { class: 'row', style: 'margin-top:.6rem' },
       h('button', { class: 'btn', onclick: ev2 => guard(async () => {
         const product = { id: f.id, name: F.name.value.trim(), image_url: F.image_url.value.trim() || null, description: F.description.value.trim() || null, conditions: F.conditions.value.trim() || null,
@@ -345,10 +350,19 @@ function viewProducts() {
         await api('rewardsAdminSaveProduct', { product }); editingProduct = null; toast('Product saved.'); await refresh();
       }, ev2.currentTarget) }, h('i', { class: 'fas fa-floppy-disk' }), 'Save product'),
       editingProduct && h('button', { class: 'btn sec', onclick: () => { editingProduct = null; render(); } }, 'Cancel edit'))));
+  const upd = () => {
+    const rp = Number(F.retail_price.value || 0), pp = Number(F.points_price.value), st = Number(F.stock.value || 0);
+    sum.textContent = (pp > 0 ? 'Coin price: ' + fmt(pp) + ' coins' + (rp > 0 ? ' (₦' + fmt(rp) + ' ÷ ' + rate + ')' : '') : 'Enter the shop price to see the coin price.') +
+      (st > 0 && rp > 0 ? ' · Stock value: ' + st + ' × ₦' + fmt(rp) + ' = ₦' + fmt(rp * st) : '') + (st > 0 && pp > 0 ? ' · ' + fmt(pp * st) + ' coins in total' : '');
+  };
+  F.retail_price.addEventListener('input', () => { if (!manual) { const rp = Number(F.retail_price.value); F.points_price.value = rp > 0 ? Math.max(1, Math.round(rp / rate)) : ''; } upd(); });
+  F.points_price.addEventListener('input', () => { manual = true; upd(); });
+  F.stock.addEventListener('input', upd);
+  upd();
   const c = h('div', { class: 'card' }, h('h2', {}, h('i', { class: 'fas fa-list' }), 'Reward products (' + list.length + ')'));
-  if (!list.length) c.append(h('div', { class: 'empty', text: 'No reward products yet. Add the products and points prices you have chosen.' }));
+  if (!list.length) c.append(h('div', { class: 'empty', text: 'No reward products yet. Add the products and coin prices you have chosen.' }));
   for (const p of list) c.append(h('div', { class: 'item' }, h('div', { class: 'top' },
-    h('div', {}, h('div', { class: 't', text: p.name }), h('div', { class: 'm', text: fmt(p.points_price) + ' points · shop price ₦' + fmt(p.retail_price) + ' · stock ' + p.stock + (p.max_per_user ? ' · limit ' + p.max_per_user + ' per customer' : '') })),
+    h('div', {}, h('div', { class: 't', text: p.name }), h('div', { class: 'm', text: fmt(p.points_price) + ' coins · shop price ₦' + fmt(p.retail_price) + ' · stock ' + p.stock + ' (₦' + fmt(Number(p.retail_price) * p.stock) + ' · ' + fmt(p.points_price * p.stock) + ' coins in total)' + (p.max_per_user ? ' · limit ' + p.max_per_user + ' per customer' : '') })),
     h('div', { class: 'row' }, h('span', { class: 'badge ' + (p.active ? 'b-on' : 'b-grey'), text: p.active ? 'Visible' : 'Hidden' }),
       h('button', { class: 'btn sec sm', onclick: () => { editingProduct = { ...p }; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Edit'),
       h('button', { class: 'btn sec sm', onclick: ev2 => guard(async () => { const q = await ask({ title: p.active ? 'Hide "' + p.name + '"?' : 'Show "' + p.name + '" to customers?', confirm: p.active ? 'Hide' : 'Show' }); if (!q) return; await api('rewardsAdminSaveProduct', { product: { ...p, active: !p.active } }); toast('Saved.'); await refresh(); }, ev2.currentTarget) }, p.active ? 'Hide' : 'Show')))));
